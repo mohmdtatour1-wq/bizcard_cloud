@@ -35,9 +35,51 @@ class _CardsListScreenState extends State<CardsListScreen> {
     if (yes != true) return;
 
     try {
-      // TODO 12: Delete the document from Firestore.
+      final reference = CardsDb.cards.doc(card.id);
+
+      // Keep the original data for Undo.
+      final original = await reference.get();
+      final originalData = original.data();
+
+      if (originalData == null) {
+        if (!mounted) return;
+        _showMessage('הכרטיס לא נמצא');
+        return;
+      }
+
+      // Delete the selected document.
+      await reference.delete();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).clearSnackBars();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('נמחק'),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: 'ביטול',
+            onPressed: () async {
+              try {
+                // Restore the same document and creation date.
+                await reference.set(originalData);
+
+                if (!mounted) return;
+
+                _showMessage('הכרטיס שוחזר בהצלחה');
+              } on FirebaseException catch (e) {
+                if (!mounted) return;
+
+                _showMessage('Firestore: ${e.code}');
+              }
+            },
+          ),
+        ),
+      );
     } on FirebaseException catch (e) {
       if (!mounted) return;
+
       _showMessage('Firestore: ${e.code}');
     }
   }
@@ -83,6 +125,7 @@ class _CardsListScreenState extends State<CardsListScreen> {
                   for (final doc in snapshot.data!.docs) BizCard.fromDoc(doc),
                 ];
 
+                // Bonus: empty list message.
                 if (cards.isEmpty) {
                   return const Center(
                     child: Text(
@@ -131,8 +174,6 @@ class _CardsListScreenState extends State<CardsListScreen> {
                                 ),
                                 subtitle: Text(card.job),
                                 trailing: const Icon(Icons.chevron_right),
-
-                                // Open the selected business card.
                                 onTap: () {
                                   Navigator.push(
                                     context,
@@ -142,9 +183,8 @@ class _CardsListScreenState extends State<CardsListScreen> {
                                     ),
                                   );
                                 },
-
                                 onLongPress: () {
-                                  // TODO 11: Ask to delete this card.
+                                  _askDelete(card);
                                 },
                               ),
                             ),
