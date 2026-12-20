@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "705640086258",
+    "project_id": "notes-cloud-2df7d",
+    "storage_bucket": "notes-cloud-2df7d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:705640086258:android:ed62c73fdfacff9d946e6b",
+        "android_client_info": {
+          "package_name": "com.example.bizcard_cloud"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATzn7mO5eCWYqrieil1CeSpu3Yl-yIsXQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
