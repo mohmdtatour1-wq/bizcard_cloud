@@ -1,4 +1,3 @@
-// "My cards": a live list of all the cards in Firestore.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -14,10 +13,8 @@ class CardsListScreen extends StatefulWidget {
 }
 
 class _CardsListScreenState extends State<CardsListScreen> {
-  // ===== Delete: ask first, then delete =====
+  // Delete confirmation dialog.
   Future<void> _askDelete(BizCard card) async {
-    // showDialog waits until the dialog is closed, and returns
-    // what the button sent with Navigator.pop: true or false.
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -35,20 +32,20 @@ class _CardsListScreenState extends State<CardsListScreen> {
         ],
       ),
     );
+
     if (yes != true) return;
+
     try {
-      // TODO 12: delete the document of this card from CardsDb.cards,
-      //          wait for Firestore, then: if (!mounted) return;
-      //          and the message 'נמחק'
+      // TODO 12: Delete the document from Firestore.
     } on FirebaseException catch (e) {
       if (!mounted) return;
       _showMessage('Firestore: ${e.code}');
     }
   }
 
-  // A short message at the bottom. An older message is removed first.
   void _showMessage(String text) {
     ScaffoldMessenger.of(context).clearSnackBars();
+
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
@@ -65,45 +62,92 @@ class _CardsListScreenState extends State<CardsListScreen> {
               child: FilledButton.icon(
                 icon: const Icon(Icons.add),
                 label: const Text('כרטיס חדש'),
-                // The form is under this screen, and it is already empty.
                 onPressed: () => Navigator.pop(context),
               ),
             ),
           ),
+
           Expanded(
-            // ===== Read: a live stream from Firestore =====
             child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              // TODO 4: the cards, newest first, as a live stream
-              stream: null,
+              // Live Firestore stream, newest cards first.
+              stream: CardsDb.cards
+                  .orderBy('createdAt', descending: true)
+                  .snapshots(),
+
               builder: (context, snapshot) {
+                // Handle database errors.
                 if (snapshot.hasError) {
                   return Center(child: Text('Firestore: ${snapshot.error}'));
                 }
+
+                // Show loading indicator.
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                // TODO 5: turn every document in snapshot.data!.docs
-                //         into a BizCard
-                final cards = <BizCard>[];
-                // TODO 6: how many cards? for example: '3 כרטיסים בענן'
-                final countText = '';
+
+                // Convert Firestore documents into BizCard objects.
+                final cards = [
+                  for (final doc in snapshot.data!.docs) BizCard.fromDoc(doc),
+                ];
+
+                // Bonus: empty list message.
+                if (cards.isEmpty) {
+                  return const Center(
+                    child: Text(
+                      'אין עדיין כרטיסים. צרו את הראשון!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  );
+                }
+
+                // Display the total number of cards.
+                final countText = '${cards.length} כרטיסים בענן';
+
                 return Column(
                   children: [
-                    Text(countText),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        countText,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+
                     Expanded(
                       child: ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                         children: [
                           for (final card in cards)
-                            ListTile(
-                              leading: const Icon(Icons.badge_outlined),
-                              title: Text(card.name),
-                              subtitle: Text(card.job),
-                              onTap: () {
-                                // TODO 7: open CardScreen with this card
-                              },
-                              onLongPress: () {
-                                // TODO 11: ask to delete this card
-                              },
+                            Card(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              child: ListTile(
+                                leading: const Icon(
+                                  Icons.badge_outlined,
+                                  color: Colors.deepPurple,
+                                  size: 32,
+                                ),
+                                title: Text(
+                                  card.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                subtitle: Text(card.job),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () {
+                                  // TODO 7: Open the selected card.
+                                },
+                                onLongPress: () {
+                                  // TODO 11: Ask to delete this card.
+                                },
+                              ),
                             ),
                         ],
                       ),
