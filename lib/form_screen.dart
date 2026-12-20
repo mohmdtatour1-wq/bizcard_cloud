@@ -30,7 +30,12 @@ class _FormScreenState extends State<FormScreen> {
     super.initState();
 
     if (_isEdit) {
-      // TODO 9: Fill the controllers in edit mode.
+      final card = widget.editing!;
+
+      _name.text = card.name;
+      _job.text = card.job;
+      _phone.text = card.phone;
+      _site.text = card.site;
     }
   }
 
@@ -46,32 +51,38 @@ class _FormScreenState extends State<FormScreen> {
 
     try {
       if (!_isEdit) {
-        // Create a new business card.
+        // Create a new card.
         final data = card.toMap();
+
         data['createdAt'] = FieldValue.serverTimestamp();
 
-        // Save the card in Firestore.
         final doc = await CardsDb.cards.add(data);
 
-        // Attach the generated document ID.
         final saved = card.withId(doc.id);
 
         if (!mounted) return;
 
-        // Show success and clear the form.
         _showMessage('נשמר בענן');
+
         _clearForm();
 
-        // Open the saved card.
         Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => CardScreen(card: saved)),
         );
       } else {
-        // TODO 10: Update the existing document.
+        // Update the existing card.
+        await CardsDb.cards.doc(widget.editing!.id).update(card.toMap());
+
+        if (!mounted) return;
+
+        _showMessage('הכרטיס עודכן');
+
+        Navigator.pop(context);
       }
     } on FirebaseException catch (e) {
       if (!mounted) return;
+
       _showMessage('Firestore: ${e.code}');
     }
   }

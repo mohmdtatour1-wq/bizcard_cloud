@@ -1,4 +1,3 @@
-// Shows one business card.
 import 'package:flutter/material.dart';
 
 import 'biz_card.dart';
@@ -19,8 +18,12 @@ class CardScreen extends StatelessWidget {
             icon: const Icon(Icons.edit),
             tooltip: 'ערוך',
             onPressed: () {
-              // TODO 8: open FormScreen in edit mode for this card,
-              //         INSTEAD of this screen (not on top of it)
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => FormScreen(editing: card),
+                ),
+              );
             },
           ),
         ],
@@ -62,19 +65,23 @@ class CardScreen extends StatelessWidget {
     );
   }
 
-  // One line on the card: an icon and a value (only if there is a value).
   Widget _line(IconData icon, String value) {
-    if (value.isEmpty) return const SizedBox.shrink();
+    if (value.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(
         children: [
           Icon(icon, color: Colors.white, size: 18),
           const SizedBox(width: 8),
-          Text(
-            value,
-            textDirection: TextDirection.ltr,
-            style: const TextStyle(color: Colors.white),
+          Expanded(
+            child: Text(
+              value,
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
