@@ -1,4 +1,3 @@
-// The form: creates a new card, or edits a card that already exists.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -8,7 +7,6 @@ import 'cards_db.dart';
 import 'cards_list_screen.dart';
 
 class FormScreen extends StatefulWidget {
-  // null = a new card. A card = edit mode for that card.
   final BizCard? editing;
 
   const FormScreen({super.key, this.editing});
@@ -19,6 +17,7 @@ class FormScreen extends StatefulWidget {
 
 class _FormScreenState extends State<FormScreen> {
   final _formKey = GlobalKey<FormState>();
+
   final _name = TextEditingController();
   final _job = TextEditingController();
   final _phone = TextEditingController();
@@ -29,49 +28,60 @@ class _FormScreenState extends State<FormScreen> {
   @override
   void initState() {
     super.initState();
+
     if (_isEdit) {
-      // TODO 9: fill the 4 controllers with the fields of widget.editing!
+      // TODO 9: Fill the controllers in edit mode.
     }
   }
 
-  // Saves the form: a new card (Create) or the same card (Update).
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+
     final card = BizCard(
       name: _name.text.trim(),
       job: _job.text.trim(),
       phone: _phone.text.trim(),
       site: _site.text.trim(),
     );
+
     try {
       if (!_isEdit) {
-        // ===== Create =====
+        // Create a new business card.
         final data = card.toMap();
         data['createdAt'] = FieldValue.serverTimestamp();
-        // TODO 1: add data to CardsDb.cards, wait for Firestore,
-        //         and keep the new document in a variable named doc
-        // TODO 2: make a copy of card with the id of doc: saved
-        // TODO 3: if (!mounted) return; then: message 'נשמר בענן',
-        //         _clearForm(), and open CardScreen with saved
+
+        // Save the card in Firestore.
+        final doc = await CardsDb.cards.add(data);
+
+        // Attach the generated document ID.
+        final saved = card.withId(doc.id);
+
+        if (!mounted) return;
+
+        // Show success and clear the form.
+        _showMessage('נשמר בענן');
+        _clearForm();
+
+        // Open the saved card.
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => CardScreen(card: saved)),
+        );
       } else {
-        // ===== Update =====
-        // TODO 10: update the document of widget.editing! with card.toMap(),
-        //          wait for Firestore, then: if (!mounted) return;
-        //          message 'הכרטיס עודכן', and close this screen
+        // TODO 10: Update the existing document.
       }
     } on FirebaseException catch (e) {
-      // The security rules said no (or something else went wrong).
+      if (!mounted) return;
       _showMessage('Firestore: ${e.code}');
     }
   }
 
-  // A short message at the bottom. An older message is removed first.
   void _showMessage(String text) {
     ScaffoldMessenger.of(context).clearSnackBars();
+
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  // Empties the 4 fields, so the next card can be typed right away.
   void _clearForm() {
     _name.clear();
     _job.clear();
@@ -85,6 +95,7 @@ class _FormScreenState extends State<FormScreen> {
     _job.dispose();
     _phone.dispose();
     _site.dispose();
+
     super.dispose();
   }
 
@@ -122,8 +133,15 @@ class _FormScreenState extends State<FormScreen> {
               ),
               validator: (value) {
                 final text = (value ?? '').trim();
-                if (text.isEmpty) return 'חובה למלא שם';
-                if (text.length > 40) return 'עד 40 תווים';
+
+                if (text.isEmpty) {
+                  return 'חובה למלא שם';
+                }
+
+                if (text.length > 40) {
+                  return 'עד 40 תווים';
+                }
+
                 return null;
               },
             ),
