@@ -13,7 +13,6 @@ class CardsListScreen extends StatefulWidget {
 }
 
 class _CardsListScreenState extends State<CardsListScreen> {
-  // Delete confirmation dialog.
   Future<void> _askDelete(BizCard card) async {
     final yes = await showDialog<bool>(
       context: context,
@@ -66,31 +65,24 @@ class _CardsListScreenState extends State<CardsListScreen> {
               ),
             ),
           ),
-
           Expanded(
             child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              // Live Firestore stream, newest cards first.
               stream: CardsDb.cards
                   .orderBy('createdAt', descending: true)
                   .snapshots(),
-
               builder: (context, snapshot) {
-                // Handle database errors.
                 if (snapshot.hasError) {
                   return Center(child: Text('Firestore: ${snapshot.error}'));
                 }
 
-                // Show loading indicator.
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
 
-                // Convert Firestore documents into BizCard objects.
                 final cards = [
                   for (final doc in snapshot.data!.docs) BizCard.fromDoc(doc),
                 ];
 
-                // Bonus: empty list message.
                 if (cards.isEmpty) {
                   return const Center(
                     child: Text(
@@ -104,7 +96,6 @@ class _CardsListScreenState extends State<CardsListScreen> {
                   );
                 }
 
-                // Display the total number of cards.
                 final countText = '${cards.length} כרטיסים בענן';
 
                 return Column(
@@ -119,7 +110,6 @@ class _CardsListScreenState extends State<CardsListScreen> {
                         ),
                       ),
                     ),
-
                     Expanded(
                       child: ListView(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -141,9 +131,18 @@ class _CardsListScreenState extends State<CardsListScreen> {
                                 ),
                                 subtitle: Text(card.job),
                                 trailing: const Icon(Icons.chevron_right),
+
+                                // Open the selected business card.
                                 onTap: () {
-                                  // TODO 7: Open the selected card.
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          CardScreen(card: card),
+                                    ),
+                                  );
                                 },
+
                                 onLongPress: () {
                                   // TODO 11: Ask to delete this card.
                                 },
